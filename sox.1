@@ -2555,6 +2555,79 @@ See also
 for an effect that can add silence at the beginning of
 the audio on a channel-by-channel basis.
 .TP
+\fBphasealign\fR [\fB\-r\fR \fIspeed\fR] [\fB\-f\fR \fIframe-size\fR] [\fB\-H\fR \fIhop-size\fR] [\fB\-R\fR \fIreference-track\fR] [\fB\-a\fR \fIlock\^|\^\fIcorrect\^|\^\fInatural\fR] [\fB\-t\fR \fItable.csv\fR] [\fB\-d\fR \fIreport.json\fR] [\fIspeed\fR]
+Align multiple tracks on a common frame grid while changing tempo with a
+frame-based phase vocoder.  This is intended for multi-track stems whose
+independent speed changes produce inconsistent frame phases and comb
+filtering when the tracks are mixed.
+.SP
+Use the global
+.B \-M
+combine mode to pass the tracks as channels of one effect stream:
+.EX
+   sox \-M drums.wav bass.wav guitar.wav aligned.wav \e
+     phasealign \-r 1.25 \-t phase-table.csv \-d phase-report.json
+.EE
+Each mono input file is treated as one track.  The output contains the
+aligned tracks in the same channel order; mix them afterwards with, for
+example,
+.B "sox aligned.wav \-c 1 mix.wav"
+or another SoX mixing chain.
+.SP
+A mandatory in-memory table has one row for every
+.IR track ,
+.IR frame ,
+.IR phase ,
+and
+.IR reference_phase .
+When
+.B \-t
+is given, the CSV header is
+.PP
+.EX
+track,frame,phase,reference_phase,channel,correction,magnitude,aligned_phase
+.EE
+.PP
+The table and per-frame reference corrections are completed before
+phase-vocoder overlap-add synthesis.  The JSON report contains circular
+phase-error statistics before and after alignment, phase improvement in
+dB, waveform correlation/RMS difference, and a comb-phase-risk metric.
+.SP
+.I speed
+uses the SoX
+.B tempo
+convention:
+.B 1
+is an exact sample bypass while still emitting the measurement table;
+values greater than 1 make the output shorter and faster; values less than
+1 make it longer and slower.  The default frame size is 1024 samples and
+the default analysis hop is half the frame size.  Frame size must be a
+power of two.
+.SP
+.B \-R
+selects the zero-based reference track; the default is the longest
+non-empty track.
+.B \-a lock
+(the default) gives all active tracks the shared reference phase
+trajectory;
+.B correct
+keeps each track's phase-vocoder trajectory and applies the table
+correction;
+.B natural
+runs independent phase vocoders without cross-track locking.
+.SP
+Empty tracks are represented by silent table rows and produce no output
+samples.  Tracks of different lengths share the global frame grid; shorter
+tracks end earlier and the longest output determines the padded mix
+length.  Very large or very small ratios are accepted for short fixtures
+but rejected when the required output would exceed the implementation's
+supported range.
+.SP
+The C and end-to-end checks in
+.B test/phasealign_check.sh
+cover ratio 1, extreme ratios, empty tracks, different track lengths, and
+a 10-minute, four-track performance workload with a 5 second budget.
+.TP
 \fBphaser \fIgain-in gain-out delay decay speed\fR [\fB\-s\fR\^|\^\fB\-t\fR]
 Add a phasing effect to the audio.
 See [3] for a detailed description of phasing.

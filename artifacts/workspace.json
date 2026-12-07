@@ -1,0 +1,17 @@
+{
+  "root": "/home/dev/feedback/uid72140",
+  "B": "/home/dev/feedback/uid72140",
+  "sha": "6765ec759b698f4928ebfe370e1efcf8ce25e84c",
+  "wslDistro": "Ubuntu-26.04",
+  "source": {
+    "owner": "chirlu",
+    "repo": "sox",
+    "sha": "6765ec759b698f4928ebfe370e1efcf8ce25e84c"
+  },
+  "fork": {
+    "owner": "RobertaWilde",
+    "repo": "sox",
+    "cloneUrl": "https://github.com/RobertaWilde/sox.git"
+  },
+  "at": "2026-12-07T16:47:54.835Z"
+}

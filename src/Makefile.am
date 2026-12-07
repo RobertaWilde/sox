@@ -66,7 +66,8 @@ libsox_la_SOURCES += \
 	rate_filters.h rate_half_fir.h rate_poly_fir0.h rate_poly_fir.h \
 	remix.c repeat.c reverb.c reverse.c silence.c sinc.c skeleff.c \
 	speed.c splice.c stat.c stats.c stretch.c swap.c \
-	synth.c tempo.c tremolo.c trim.c upsample.c vad.c vol.c
+	synth.c tempo.c tremolo.c trim.c upsample.c vad.c vol.c \
+	phasealign.c phasealign.h phasealign_effect.c
 if HAVE_PNG
     libsox_la_SOURCES += spectrogram.c
 endif
@@ -134,7 +135,8 @@ example5_LDADD = ${sox_LDADD}
 example6_LDADD = ${sox_LDADD}
 
 EXTRA_DIST = monkey.wav optional-fmts.am \
-	     tests.sh testall.sh tests.bat testall.bat test-comments
+	     tests.sh testall.sh tests.bat testall.bat test-comments \
+	     libsox.sym phasealign.h
 
 all: sox$(EXEEXT)
 

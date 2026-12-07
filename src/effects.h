@@ -58,6 +58,7 @@
   EFFECT(output)
   EFFECT(overdrive)
   EFFECT(pad)
+  EFFECT(phasealign)
   EFFECT(phaser)
   EFFECT(pitch)
   EFFECT(rate)
