@@ -60,7 +60,7 @@ libsox_la_SOURCES += \
 	dft_filter.h dither.c dither.h divide.c downsample.c earwax.c \
 	echo.c echos.c effects.c effects.h effects_i.c effects_i_dsp.c \
 	fade.c fft4g.c fft4g.h fifo.h fir.c firfit.c flanger.c gain.c \
-	hilbert.c input.c ladspa.h ladspa.c loudness.c mcompand.c \
+	hilbert.c input.c ladspa.h ladspa.c loudness.c loudnessgate.c mcompand.c \
 	mcompand_xover.h noiseprof.c noisered.c \
 	noisered.h output.c overdrive.c pad.c phaser.c rate.c \
 	rate_filters.h rate_half_fir.h rate_poly_fir0.h rate_poly_fir.h \

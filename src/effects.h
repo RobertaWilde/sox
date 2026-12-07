@@ -49,6 +49,7 @@
   EFFECT(ladspa)
 #endif
   EFFECT(loudness)
+  EFFECT(loudnessgate)
   EFFECT(lowpass)
   EFFECT(mcompand)
   EFFECT(noiseprof)

@@ -3711,6 +3711,71 @@ See also the
 .B stat
 effect.
 .TP
+\fBloudnessgate\fR [\fB\-b \fIblock-time\fR] [\fB\-a \fIabs-threshold-dB\fR] [\fB\-r \fIrel-threshold-dB\fR] [\fB\-t\fR]
+Measure block-wise loudness (RMS in dBFS) and classify each block as
+counted or silent using two independent gates; audio is passed unmodified
+through the SoX processing chain.
+A block is judged silent when its loudness is at or below the absolute
+threshold
+.RB ( \-a ,
+default \-70 dBFS)
+.IR or
+at or below the level of the loudest block plus the relative threshold
+.RB ( \-r ,
+default \-20 dB).
+Blocks are
+.I block-time
+seconds long
+.RB ( \-b ,
+default 0.1); a shorter final block is marked as partial but is measured
+in the same way.
+Silent blocks are excluded from the reported gated RMS, so that quiet
+passages do not pull the measured loudness of the programme down.
+.SP
+The
+.B \-t
+option prints a table with one row per block giving the block number, its
+loudness in dB, whether it is counted in the gated loudness, and the
+threshold type that silenced it
+.RB ( absolute ,
+.IR relative ,
+.IR both ,
+or
+.IR none ).
+After the measurement, a summary reports the number of blocks measured,
+counted and silent, the number of absolute and relative threshold hits (a
+block hitting both is counted in each), and the overall and gated RMS
+levels in dBFS.
+If every block is silent, the gated RMS is reported as
+.IR \-inf .
+.SP
+For example:
+.TS
+center;
+l.
+.ft CW
+Block   Loudness dB   Counted   Threshold type
+    1        -6.02       yes   none
+    2       -80.00        no   both
+    3        -6.02       yes   none
+    4       -80.00        no   both
+Blocks measured                 4
+Blocks counted                  2
+Blocks silent                   2
+Absolute hits                   2
+Relative hits                   2
+Overall RMS dB              -9.03
+Gated RMS dB                -6.02
+.ft R
+.TE
+.DT
+.SP
+See also the
+.B stats
+and
+.B silence
+effects.
+.TP
 \fBswap\fR
 Swap stereo channels.  If the input is not stereo, pairs of channels are
 swapped, and a possible odd last channel passed through.  E.g., for seven

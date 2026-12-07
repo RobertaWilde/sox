@@ -121,6 +121,7 @@ The audio effects/tools included in this release are as follows:
 ** spectrogram: graph signal level vs. frequency & time (needs `libpng')
 ** stat: Enumerate audio peak & RMS levels, approx. freq., etc.
 ** stats: Multichannel aware `stat'
+** loudnessgate: Block-wise loudness with absolute/relative silence gates and hit statistics
 
 * Miscellaneous effects
 ** ladspa: Apply LADSPA plug-in effects e.g. CMT (Computer Music Toolkit)

@@ -7,7 +7,7 @@ CFLAGS:=-O2 -Wall
 LDFLAGS:=-s
 LIBS:=-lm
 
-all: model lmodel corr
+all: model lmodel corr loudnessgate_harness
 
 corr: corr.c
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $< $(LIBS)
@@ -18,5 +18,8 @@ model: model.c
 lmodel: model.c
 	$(CC) $(CFLAGS) -DLSAMPL $(LDFLAGS) -o $@ $< $(LIBS)
 
+loudnessgate_harness: loudnessgate_harness.c
+	$(CC) $(CFLAGS) -o $@ $< -lsox $(LIBS)
+
 clean:
-	rm -f model lmodel corr *~ A B
+	rm -f model lmodel corr loudnessgate_harness *~ A B
