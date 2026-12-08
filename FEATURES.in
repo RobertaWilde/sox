@@ -104,6 +104,7 @@ The audio effects/tools included in this release are as follows:
 ** speed: Adjust pitch & tempo together
 ** stretch: Adjust tempo without changing pitch (simple alg.)
 ** tempo: Adjust tempo without changing pitch (WSOLA alg.)
+** transientstretch: Transient-protected tempo stretching with frame/strength/window/method plan and retention report (also `tempo -T`)
 
 * Mastering effects
 ** dither: Add dither noise to increase quantisation SNR

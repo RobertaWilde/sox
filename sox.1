@@ -3894,7 +3894,7 @@ or tone-1 (pluck); default=20.
 \fIp3\fR (trapezium): the percentage through each cycle at which `falling'
 ends; default=60, or tone-2 (pluck); default=90.
 .TP
-\fBtempo \fR[\fB\-q\fR] [\fB\-m\fR\^|\^\fB\-s\fR\^|\^\fB\-l\fR] \fIfactor\fR [\fIsegment\fR [\fIsearch\fR [\fIoverlap\fR]]]
+\fBtempo \fR[\fB\-q\fR] [\fB\-T\fR] [\fB\-F\fI frame-ms\fR] [\fB\-W\fI protect-ms\fR] [\fB\-S\fI sensitivity\fR] [\fB\-A\fR] [\fB\-m\fR\^|\^\fB\-s\fR\^|\^\fB\-l\fR] \fIfactor\fR [\fIsegment\fR [\fIsearch\fR [\fIoverlap\fR]]]
 Change the audio playback speed but not its pitch. This effect uses the
 WSOLA algorithm. The audio is chopped up into segments which are then
 shifted in the time domain and overlapped (cross-faded) at points where
@@ -3924,6 +3924,26 @@ The
 option is used to optimize default values of segment, search and
 overlap for `linear' processing that tends to cause more
 noticeable distortion but may be useful when factor is close to 1.
+.SP
+The
+.B \-T
+option selects transient-protected stretching instead of the ordinary
+WSOLA path.  It uses the same detector, protection plan, renderer and
+retention report as the
+.B transientstretch
+effect.  The analysis frame length defaults to 10 ms
+.RB ( \-F ),
+the base protection window to 40 ms
+.RB ( \-W ;
+stronger transients receive a wider window), and detection sensitivity
+to 0.55 on a 0..1 scale
+.RB ( \-S ).
+Use
+.B \-A
+to print a row for every analysis frame rather than only detected
+transient frames.  With
+.BR "factor 1" ,
+the detector and report still run and the audio is copied directly.
 .SP
 If \-m, \-s, or \-l is specified, the default value of segment will be
 calculated based on factor, while default search and overlap values are
@@ -3971,6 +3991,100 @@ for an effect that changes tempo and pitch together,
 and \fBbend\fR for effects that change pitch only, and
 .B stretch
 for an effect that changes tempo using a different algorithm.
+.TP
+\fBtransientstretch \fR[\fB\-F\fI frame-ms\fR] [\fB\-W\fI protect-ms\fR] [\fB\-S\fI sensitivity\fR] [\fB\-A\fR] [\fB\-q\fR] \fIfactor\fR
+Time-stretch audio while preserving percussive attacks and drum transients.
+The
+.I factor
+uses the same convention as
+.B tempo:
+the output duration is the input duration divided by
+.IR factor ,
+so 0.8 slows the audio down and 1.2 speeds it up.
+The same engine is available as
+.B "tempo -T" .
+.SP
+The input is divided into analysis frames (default 10 ms,
+.BR \-F ).
+Each frame receives a normalized transient strength from positive
+frame-to-frame energy change and high-pass onset flux; a dedicated
+first-frame attack measurement handles a transient at sample zero.
+.B \-S
+accepts a sensitivity from 0 to 1 (default 0.55); larger values detect
+weaker onsets.  A protection window is grown from the base
+.B \-W
+value (default 40 ms) by up to 50 ms as strength increases.  Overlapping
+windows in dense passages are capped around a 14 ms attack core so that
+individual hits remain separate anchors; any residual overlap is merged.
+Strength selects the processing strategy:
+.RS
+.IP \(bu 2
+strength at least 0.72:
+.B hard-copy
+exact attack-anchor copy;
+.IP \(bu 2
+strength at least 0.45:
+.B guard-wola
+with a short protected overlap-add window;
+.IP \(bu 2
+weaker detected frames:
+.B guided-wola
+with onset-aware stretching;
+.IP \(bu 2
+frames without a transient: ordinary weighted overlap-add;
+.IP \(bu 2
+.B factor 1:
+analysis and reporting still run, while the audio is passed through
+directly.
+.RE
+.SP
+Before any stretched audio is produced, the effect writes a plan table to
+standard error with the required columns
+.BR "Frame / 帧" ,
+.BR "Transient strength / 瞬态强度" ,
+.BR "Protection window / 保护窗 (ms)" ,
+and
+.BR "Processing method / 处理方式" .
+By default one row is printed per detected transient frame;
+.B \-A
+prints one row for every analysis frame.  The table has the form:
+.EX
+帧 Frame | 瞬态强度 Strength | 保护窗 Protect(ms) | 处理方式 Method
+       1             1.000              90.0   hard-copy / 强瞬态原样锚定复制
+      11             1.000              90.0   hard-copy / 强瞬态原样锚定复制
+.EE
+After rendering, a retention evaluation reports the number of analysis
+frames and detected transients, output length, protected coverage,
+weighted transient attack retention, and strong-transient retention.
+For a strong anchor copied exactly, the measured retention is 100%.
+.SP
+The detector and renderer are linear-time and use small fixed-size
+analysis buffers; the regression test checks the 10-minute, 6-second
+performance budget on 44.1 kHz stereo audio.  The regression suite also
+covers material with no transients, dense transients,
+.BR "factor 1" ,
+and a transient in the first frame.
+.SP
+For example:
+.EX
+   sox drums.wav drums-slow.wav transientstretch \-S 0.6 0.8
+   sox drums.wav \-n transientstretch \-A 1.2 2>plan.txt
+   sox drums.wav drums-guard.wav tempo \-T \-W 60 0.9
+.EE
+Use the global
+.B \-D
+option when a
+.B "factor 1"
+run should remain byte-identical to a 16-bit PCM input; without it SoX
+may add automatic dither at the output precision reduction.
+.SP
+See also
+.B tempo
+(especially
+.BR "\-T" ),
+.B stretch ,
+and
+.B rate .
 .TP
 \fBtreble \fIgain\fR [\fIfrequency\fR[\fBk\fR]\fR [\fIwidth\fR[\fBs\fR\^|\^\fBh\fR\^|\^\fBk\fR\^|\^\fBo\fR\^|\^\fBq\fR]]]
 Apply a treble tone-control effect.

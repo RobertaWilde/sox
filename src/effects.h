@@ -82,6 +82,7 @@
   EFFECT(swap)
   EFFECT(synth)
   EFFECT(tempo)
+  EFFECT(transientstretch)
   EFFECT(treble)
   EFFECT(tremolo)
   EFFECT(trim)

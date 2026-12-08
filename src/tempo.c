@@ -19,6 +19,7 @@
 
 #include "sox_i.h"
 #include "fifo.h"
+#include "transient_protect.h"
 #include <math.h>
 
 typedef struct {
@@ -205,6 +206,12 @@ typedef struct {
   tempo_t     * tempo;
   sox_bool    quick_search;
   double      factor, segment_ms, search_ms, overlap_ms;
+  int         transient_protect;
+  int         tp_all_frames_table;
+  double      tp_frame_ms;
+  double      tp_protect_ms;
+  double      tp_sensitivity;
+  tp_sox_state_t tp;
 } priv_t;
 
 static int getopts(sox_effect_t * effp, int argc, char **argv)
@@ -217,7 +224,12 @@ static int getopts(sox_effect_t * effp, int argc, char **argv)
   static const double searches_div[] = {5.587, 6,  2.14, 2};
   int c;
   lsx_getopt_t optstate;
-  lsx_getopt_init(argc, argv, "+qmls", NULL, lsx_getopt_flag_none, 1, &optstate);
+  p->transient_protect = 0;
+  p->tp_all_frames_table = 0;
+  p->tp_frame_ms = 10.0;
+  p->tp_protect_ms = 40.0;
+  p->tp_sensitivity = 0.55;
+  lsx_getopt_init(argc, argv, "+qmlsTF:W:S:A", NULL, lsx_getopt_flag_none, 1, &optstate);
 
   p->segment_ms = p->search_ms = p->overlap_ms = HUGE_VAL;
   while ((c = lsx_getopt(&optstate)) != -1) switch (c) {
@@ -225,6 +237,11 @@ static int getopts(sox_effect_t * effp, int argc, char **argv)
     case 'm': profile = Music; break;
     case 's': profile = Speech; break;
     case 'l': profile = Linear; p->search_ms = 0; break;
+    case 'T': p->transient_protect = 1; break;
+    GETOPT_NUMERIC(optstate, 'F', tp_frame_ms, 1.0, 1000.0)
+    GETOPT_NUMERIC(optstate, 'W', tp_protect_ms, 1.0, 1000.0)
+    GETOPT_NUMERIC(optstate, 'S', tp_sensitivity, 0.0, 1.0)
+    case 'A': p->tp_all_frames_table = 1; break;
     default: lsx_fail("unknown option `-%c'", optstate.opt); return lsx_usage(effp);
   }
   argc -= optstate.ind, argv += optstate.ind;
@@ -252,6 +269,28 @@ static int start(sox_effect_t * effp)
 {
   priv_t * p = (priv_t *)effp->priv;
 
+  if (p->transient_protect) {
+    tp_config_t config;
+    memset(&config, 0, sizeof(config));
+    config.rate = effp->in_signal.rate;
+    config.channels = effp->in_signal.channels ? effp->in_signal.channels : 1;
+    config.factor = p->factor;
+    config.frame_ms = p->tp_frame_ms;
+    config.protect_ms = p->tp_protect_ms;
+    config.sensitivity = p->tp_sensitivity;
+    config.all_frames_table = p->tp_all_frames_table;
+    config.report = 1;
+    tp_sox_init(&p->tp, &config);
+
+    effp->out_signal.length = SOX_UNKNOWN_LEN;
+    if (effp->in_signal.length != SOX_UNKNOWN_LEN) {
+      uint64_t in_length = effp->in_signal.length / effp->in_signal.channels;
+      uint64_t out_length = (uint64_t)(in_length / p->factor + .5);
+      effp->out_signal.length = out_length * effp->in_signal.channels;
+    }
+    return SOX_SUCCESS;
+  }
+
   if (p->factor == 1)
     return SOX_EFF_NULL;
 
@@ -273,6 +312,16 @@ static int flow(sox_effect_t * effp, const sox_sample_t * ibuf,
                 sox_sample_t * obuf, size_t * isamp, size_t * osamp)
 {
   priv_t * p = (priv_t *)effp->priv;
+
+  if (p->transient_protect) {
+    size_t sample_count = *isamp;
+    (void)obuf;
+    if (tp_sox_store(&p->tp, ibuf, sample_count) != SOX_SUCCESS)
+      return SOX_EOF;
+    *osamp = 0;
+    return SOX_SUCCESS;
+  }
+
   size_t i, odone = *osamp /= effp->in_signal.channels;
   float const * s = tempo_output(p->tempo, NULL, &odone);
   SOX_SAMPLE_LOCALS;
@@ -296,6 +345,10 @@ static int drain(sox_effect_t * effp, sox_sample_t * obuf, size_t * osamp)
 {
   priv_t * p = (priv_t *)effp->priv;
   static size_t isamp = 0;
+
+  if (p->transient_protect)
+    return tp_sox_drain(&p->tp, obuf, osamp, &effp->clips);
+
   tempo_flush(p->tempo);
   return flow(effp, 0, obuf, &isamp, osamp);
 }
@@ -303,6 +356,10 @@ static int drain(sox_effect_t * effp, sox_sample_t * obuf, size_t * osamp)
 static int stop(sox_effect_t * effp)
 {
   priv_t * p = (priv_t *)effp->priv;
+  if (p->transient_protect) {
+    tp_sox_free(&p->tp);
+    return SOX_SUCCESS;
+  }
   tempo_delete(p->tempo);
   return SOX_SUCCESS;
 }
@@ -310,7 +367,8 @@ static int stop(sox_effect_t * effp)
 sox_effect_handler_t const * lsx_tempo_effect_fn(void)
 {
   static sox_effect_handler_t handler = {
-    "tempo", "[-q] [-m | -s | -l] factor [segment-ms [search-ms [overlap-ms]]]",
+    "tempo", "[-q] [-T] [-F frame-ms] [-W protect-ms] [-S sensitivity] [-A] "
+      "[-m | -s | -l] factor [segment-ms [search-ms [overlap-ms]]]",
     SOX_EFF_MCHAN | SOX_EFF_LENGTH,
     getopts, start, flow, drain, stop, NULL, sizeof(priv_t)
   };
